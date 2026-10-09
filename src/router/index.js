@@ -26,5 +26,13 @@ export default defineRouter(function (/* { store, ssrContext } */) {
     history: createHistory(import.meta.env.QUASAR_VUE_ROUTER_BASE)
   })
 
+  // Protección de rutas: sin sesión solo se puede ver el login
+  Router.beforeEach((to) => {
+    const publicas = ['/login', '/Login-1']
+    const token = localStorage.getItem('token')
+    if (!token && !publicas.includes(to.path)) return '/login'
+    if (token && publicas.includes(to.path)) return '/'
+  })
+
   return Router
 })

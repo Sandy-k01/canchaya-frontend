@@ -11,7 +11,7 @@
           aria-label="Menu"
         />
         <q-toolbar-title>
-          Quasar App
+          CanchaYa
         </q-toolbar-title>
         <q-space/>
         <div class="q-gutter-sm row items-center no-wrap">
@@ -48,10 +48,19 @@
               </q-list>
             </q-menu>
           </q-btn>
+          <span v-if="auth.user" class="text-body2 gt-xs">{{ auth.user.name }}</span>
           <q-btn round flat aria-label="Account">
             <q-avatar size="26px">
               <img width="26" height="26" src="/img/boy-avatar.jpg" alt="">
             </q-avatar>
+            <q-menu>
+              <q-list style="min-width: 160px">
+                <q-item clickable v-close-popup @click="cerrarSesion">
+                  <q-item-section avatar><q-icon name="logout"/></q-item-section>
+                  <q-item-section>Cerrar sesión</q-item-section>
+                </q-item>
+              </q-list>
+            </q-menu>
           </q-btn>
         </div>
       </q-toolbar>
@@ -73,6 +82,14 @@
           </q-item-section>
           <q-item-section>
             <q-item-label>Dashboard</q-item-label>
+          </q-item-section>
+        </q-item>
+        <q-item to="/Canchas" active-class="q-item-no-link-highlighting">
+          <q-item-section avatar>
+            <q-icon name="sports_soccer"/>
+          </q-item-section>
+          <q-item-section>
+            <q-item-label>Canchas</q-item-label>
           </q-item-section>
         </q-item>
         <q-item to="/Dashboard2" active-class="q-item-no-link-highlighting">
@@ -381,6 +398,8 @@ import Messages from "./Messages.vue";
 
 import {defineComponent, ref} from 'vue'
 import {useQuasar} from "quasar";
+import {useRouter} from "vue-router";
+import {useAuthStore} from "@/stores/auth";
 
 export default defineComponent({
   name: 'MainLayout',
@@ -393,9 +412,16 @@ export default defineComponent({
   setup() {
     const leftDrawerOpen = ref(false)
     const $q = useQuasar()
+    const router = useRouter()
+    const auth = useAuthStore()
 
     return {
       $q,
+      auth,
+      async cerrarSesion() {
+        await auth.logout()
+        router.push('/login')
+      },
       leftDrawerOpen,
       link:'https://quasar-prime-admin-template.netlify.app/analytics',
       toggleLeftDrawer() {
