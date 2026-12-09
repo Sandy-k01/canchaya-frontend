@@ -1,521 +1,109 @@
 <template>
-  <q-layout view="lHh Lpr lFf">
-    <q-header elevated>
+  <q-layout view="hHh LpR fFf">
+    <q-header v-if="$q.screen.lt.md" class="topbar">
       <q-toolbar>
-        <q-btn
-          flat
-          dense
-          round
-          @click="toggleLeftDrawer"
-          icon="menu"
-          aria-label="Menu"
-        />
-        <q-toolbar-title>
-          CanchaYa
-        </q-toolbar-title>
-        <q-space/>
-        <div class="q-gutter-sm row items-center no-wrap">
-          <q-btn round dense flat color="white" :icon="$q.fullscreen.isActive ? 'fullscreen_exit' : 'fullscreen'"
-                 @click="$q.fullscreen.toggle()"
-                 :aria-label="$q.fullscreen.isActive ? 'Exit full screen' : 'Enter full screen'"
-                 v-if="$q.screen.gt.sm">
-          </q-btn>
-          <q-btn round dense flat color="white" icon="fab fa-github" type="a"
-                 aria-label="View this project on GitHub"
-                 href="https://github.com/pratik227/quasar-admin" target="_blank">
-          </q-btn>
-          <q-btn round dense flat style="color:red !important;" type="a" href="https://github.com/sponsors/pratik227"
-                 aria-label="Sponsor this project on GitHub"
-                 target="_blank">
-            <i class="fa fa-heart fa-2x fa-beat" aria-hidden="true"></i>
-          </q-btn>
-          <!-- The badge is visible text inside the button, so the accessible name
-               has to contain it (axe: label-content-name-mismatch). -->
-          <q-btn round dense flat color="white" icon="notifications" aria-label="Notifications, 5 unread">
-            <q-badge color="red" text-color="white" floating>
-              5
-            </q-badge>
-            <q-menu
-            >
-              <!-- role="presentation": holds clickable QItems (role="button") and a
-                   QCard, neither of which ARIA allows as children of a list. -->
-              <q-list style="min-width: 100px" role="presentation">
-                <messages></messages>
-                <q-card class="text-center no-shadow no-border">
-                  <q-btn label="View All" style="max-width: 120px !important;" flat dense
-                         class="text-indigo-8"></q-btn>
-                </q-card>
-              </q-list>
-            </q-menu>
-          </q-btn>
-          <span v-if="auth.user" class="text-body2 gt-xs">{{ auth.user.name }}</span>
-          <q-btn round flat aria-label="Account">
-            <q-avatar size="26px">
-              <img width="26" height="26" src="/img/boy-avatar.jpg" alt="">
-            </q-avatar>
-            <q-menu>
-              <q-list style="min-width: 160px">
-                <q-item clickable v-close-popup @click="cerrarSesion">
-                  <q-item-section avatar><q-icon name="logout"/></q-item-section>
-                  <q-item-section>Cerrar sesión</q-item-section>
-                </q-item>
-              </q-list>
-            </q-menu>
-          </q-btn>
-        </div>
+        <q-btn flat round dense icon="menu" aria-label="Abrir menú" @click="menu = !menu" />
+        <span class="brand-word q-ml-sm">CanchaYa</span>
       </q-toolbar>
     </q-header>
 
-    <q-drawer
-      v-model="leftDrawerOpen"
-      show-if-above
-      bordered
-      class="bg-primary text-white"
-    >
-      <!-- role="navigation": QList would otherwise emit role="list", whose children
-           must all be listitem. These are router links (<a>) and expansion-item
-           buttons, so the list role makes the a11y tree invalid. -->
-      <q-list role="navigation" aria-label="Main navigation">
-        <q-item to="/" active-class="q-item-no-link-highlighting">
-          <q-item-section avatar>
-            <q-icon name="dashboard"/>
-          </q-item-section>
-          <q-item-section>
-            <q-item-label>Dashboard</q-item-label>
-          </q-item-section>
-        </q-item>
-        <q-item to="/Canchas" active-class="q-item-no-link-highlighting">
-          <q-item-section avatar>
-            <q-icon name="sports_soccer"/>
-          </q-item-section>
-          <q-item-section>
-            <q-item-label>Canchas</q-item-label>
-          </q-item-section>
-        </q-item>
-        <q-item to="/Dashboard2" active-class="q-item-no-link-highlighting">
-          <q-item-section avatar>
-            <q-icon name="dashboard"/>
-          </q-item-section>
-          <q-item-section>
-            <q-item-label>CRM Dashboard</q-item-label>
-          </q-item-section>
-        </q-item>
-        <q-expansion-item
-          icon="pages"
-          label="Pages"
-        >
-          <!-- role="presentation": see the drawer nav above. -->
-          <q-list class="q-pl-lg" role="presentation">
-            <q-item to="/Login-1" active-class="q-item-no-link-highlighting">
-              <q-item-section avatar>
-                <q-icon name="email"/>
-              </q-item-section>
-              <q-item-section>
-                <q-item-label>Login-1</q-item-label>
-              </q-item-section>
-            </q-item>
-            <q-item to="/Lock" active-class="q-item-no-link-highlighting">
-              <q-item-section avatar>
-                <q-icon name="lock"/>
-              </q-item-section>
-              <q-item-section>
-                <q-item-label>Lock Screen</q-item-label>
-              </q-item-section>
-            </q-item>
-            <q-item to="/Lock-2" active-class="q-item-no-link-highlighting">
-              <q-item-section avatar>
-                <q-icon name="lock"/>
-              </q-item-section>
-              <q-item-section>
-                <q-item-label>Lock Screen - 2</q-item-label>
-              </q-item-section>
-            </q-item>
-            <q-item to="/Pricing" active-class="q-item-no-link-highlighting">
-              <q-item-section avatar>
-                <q-icon name="list"/>
-              </q-item-section>
-              <q-item-section>
-                <q-item-label>Pricing</q-item-label>
-              </q-item-section>
-            </q-item>
-            <q-item-label header class="text-weight-bolder text-white">Generic</q-item-label>
-            <q-item to="/Profile" active-class="q-item-no-link-highlighting">
-              <q-item-section avatar>
-                <q-icon name="person"/>
-              </q-item-section>
-              <q-item-section>
-                <q-item-label>User Profile</q-item-label>
-              </q-item-section>
-            </q-item>
-            <q-item to="/Maintenance" active-class="q-item-no-link-highlighting">
-              <q-item-section avatar>
-                <q-icon name="settings"/>
-              </q-item-section>
-              <q-item-section>
-                <q-item-label>Maintenance</q-item-label>
-              </q-item-section>
-            </q-item>
-          </q-list>
-        </q-expansion-item>
-        <q-expansion-item
-          icon="map"
-          label="Maps"
-        >
-          <!-- role="presentation": see the drawer nav above. -->
-          <q-list class="q-pl-lg" role="presentation">
-            <q-item to="/Map" active-class="q-item-no-link-highlighting">
-              <q-item-section avatar>
-                <q-icon name="map"/>
-              </q-item-section>
-              <q-item-section>
-                <q-item-label>Map</q-item-label>
-              </q-item-section>
-            </q-item>
-            <q-item to="/MapMarker" active-class="q-item-no-link-highlighting">
-              <q-item-section avatar>
-                <q-icon name="location_on"/>
-              </q-item-section>
-              <q-item-section>
-                <q-item-label>Map Marker</q-item-label>
-              </q-item-section>
-            </q-item>
-            <q-item to="/StreetView" active-class="q-item-no-link-highlighting">
-              <q-item-section avatar>
-                <q-icon name="streetview"/>
-              </q-item-section>
-              <q-item-section>
-                <q-item-label>Street View</q-item-label>
-              </q-item-section>
-            </q-item>
-          </q-list>
-        </q-expansion-item>
-
-        <q-item to="/Mail" active-class="q-item-no-link-highlighting">
-          <q-item-section avatar>
-            <q-icon name="email"/>
-          </q-item-section>
-          <q-item-section>
-            <q-item-label>Mail</q-item-label>
-          </q-item-section>
-        </q-item>
-
-        <q-item to="/directory" active-class="q-item-no-link-highlighting">
-          <q-item-section avatar>
-            <q-icon name="card_giftcard"/>
-          </q-item-section>
-          <q-item-section>
-            <q-item-label>Directory</q-item-label>
-          </q-item-section>
-        </q-item>
-
-        <q-item to="/TreeTable" active-class="q-item-no-link-highlighting">
-          <q-item-section avatar>
-            <q-icon name="list"/>
-          </q-item-section>
-          <q-item-section>
-            <q-item-label>TreeTable</q-item-label>
-          </q-item-section>
-        </q-item>
-        <q-item to="/Charts" active-class="q-item-no-link-highlighting">
-          <q-item-section avatar>
-            <q-icon name="insert_chart"/>
-          </q-item-section>
-          <q-item-section>
-            <q-item-label>Charts</q-item-label>
-          </q-item-section>
-        </q-item>
-        <q-item to="/Footer" active-class="q-item-no-link-highlighting">
-          <q-item-section avatar>
-            <q-icon name="info"/>
-          </q-item-section>
-          <q-item-section>
-            <q-item-label>Footer</q-item-label>
-          </q-item-section>
-        </q-item>
-        <q-item to="/CardHeader" active-class="q-item-no-link-highlighting">
-          <q-item-section avatar>
-            <q-icon name="card_giftcard"/>
-          </q-item-section>
-          <q-item-section>
-            <q-item-label>Card Header</q-item-label>
-          </q-item-section>
-        </q-item>
-        <q-item to="/Cards" active-class="q-item-no-link-highlighting">
-          <q-item-section avatar>
-            <q-icon name="card_giftcard"/>
-          </q-item-section>
-          <q-item-section>
-            <q-item-label>Cards</q-item-label>
-          </q-item-section>
-        </q-item>
-        <q-item to="/Tables" active-class="q-item-no-link-highlighting">
-          <q-item-section avatar>
-            <q-icon name="table_chart"/>
-          </q-item-section>
-          <q-item-section>
-            <q-item-label>Tables</q-item-label>
-          </q-item-section>
-        </q-item>
-        <q-item to="/Contact" active-class="q-item-no-link-highlighting">
-          <q-item-section avatar>
-            <q-icon name="person"/>
-          </q-item-section>
-          <q-item-section>
-            <q-item-label>Contact</q-item-label>
-          </q-item-section>
-        </q-item>
-        <q-item to="/Checkout" active-class="q-item-no-link-highlighting">
-          <q-item-section avatar>
-            <q-icon name="check_circle_outline"/>
-          </q-item-section>
-          <q-item-section>
-            <q-item-label>Checkout</q-item-label>
-          </q-item-section>
-        </q-item>
-
-        <!--        not completed-->
-        <q-item to="/Calendar" active-class="q-item-no-link-highlighting">
-          <q-item-section avatar>
-            <q-icon name="date_range"/>
-          </q-item-section>
-          <q-item-section>
-            <q-item-label>Calendar</q-item-label>
-          </q-item-section>
-        </q-item>
-
-        <!--        not completed-->
-        <!--        <q-item to="/Taskboard" active-class="q-item-no-link-highlighting">-->
-        <!--          <q-item-section avatar>-->
-        <!--            <q-icon name="done"/>-->
-        <!--          </q-item-section>-->
-        <!--          <q-item-section>-->
-        <!--            <q-item-label>Taskboard</q-item-label>-->
-        <!--          </q-item-section>-->
-        <!--        </q-item>-->
-
-        <q-item to="/Pagination" active-class="q-item-no-link-highlighting">
-          <q-item-section avatar>
-            <q-icon name="date_range"/>
-          </q-item-section>
-          <q-item-section>
-            <q-item-label>Pagination</q-item-label>
-          </q-item-section>
-        </q-item>
-        <q-item to="/Ecommerce" active-class="q-item-no-link-highlighting">
-          <q-item-section avatar>
-            <q-icon name="shopping_cart"/>
-          </q-item-section>
-          <q-item-section>
-            <q-item-label>Product Catalogues</q-item-label>
-          </q-item-section>
-        </q-item>
-        <q-expansion-item
-          icon="menu_open"
-          label="Menu Levels"
-        >
-          <q-item class="q-ml-xl" active-class="q-item-no-link-highlighting">
-            <q-item-section>
-              <q-item-label>Level 1</q-item-label>
-            </q-item-section>
-          </q-item>
-          <q-expansion-item
-            :header-inset-level="0.85"
-            label="Level 2"
-          >
-            <q-item class="q-ml-xl" style="margin-left: 55px  !important;" active-class="q-item-no-link-highlighting">
-              <q-item-section>
-                <q-item-label>Level 2.1</q-item-label>
-              </q-item-section>
-            </q-item>
-            <q-expansion-item
-              :header-inset-level="1"
-              label="Level 2.2"
-            >
-              <q-item style="margin-left: 65px  !important;" active-class="q-item-no-link-highlighting">
-                <q-item-section>
-                  <q-item-label>Level 2.2.1</q-item-label>
-                </q-item-section>
-              </q-item>
-              <q-item style="margin-left: 65px  !important;" active-class="q-item-no-link-highlighting">
-                <q-item-section>
-                  <q-item-label>Level 2.2.2</q-item-label>
-                </q-item-section>
-              </q-item>
-            </q-expansion-item>
-          </q-expansion-item>
-        </q-expansion-item>
-      </q-list>
-    </q-drawer>
-
-    <q-page-container class="bg-grey-2">
-      <router-view/>
-    </q-page-container>
-
-    <q-footer class="bg-transparent">
-    <q-banner
-      class="banner-row q-ma-md shadow-10 text-white"
-      role="status"
-      dense
-      rounded
-      inline-actions
-    >
-      <template v-slot:avatar>
-        <div class="banner-avatar row items-center justify-center">
-          <q-icon name="shopping_cart" size="20px"/>
+    <q-drawer v-model="menu" show-if-above :width="248" :breakpoint="1024" class="side">
+      <div class="side__in">
+        <div class="side__marca">
+          <svg viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+            <g fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round">
+              <rect x="10" y="13" width="44" height="38" rx="3" /><path d="M32 13v38" /><circle cx="32" cy="32" r="8" />
+            </g>
+            <circle cx="47" cy="21" r="5.5" fill="#E6F04A" />
+          </svg>
+          <span class="brand-word">CanchaYa</span>
         </div>
-      </template>
 
-      <div class="banner-content text-body2">
-        <div class="title">
-          Quasar Prime: Vue.js Admin Template – Powerfully Elegant, Ultimate Dashboard Solution! 🚀
-        </div>
-        <div class="subtitle q-mt-sm">
-          Join 79+ satisfied clients and get exclusive access for only <strong>$249</strong> (launch price)!
+        <nav class="side__nav" aria-label="Principal">
+          <router-link v-for="item in items" :key="item.to" :to="item.to" custom
+                       v-slot="{ href, navigate, isActive, isExactActive }">
+            <a :href="href" class="side__link" :class="{ 'is-activo': item.exacto ? isExactActive : isActive }"
+               :aria-current="(item.exacto ? isExactActive : isActive) ? 'page' : undefined"
+               @click="ir($event, navigate)">
+              <q-icon :name="item.icono" size="22px" />
+              <span>{{ item.texto }}</span>
+            </a>
+          </router-link>
+        </nav>
+
+        <div class="side__usuario">
+          <div class="side__avatar" aria-hidden="true">{{ iniciales(auth.user?.name) }}</div>
+          <div class="side__quien">
+            <div class="side__nombre">{{ auth.user?.name }}</div>
+            <div class="side__rol">{{ auth.rolTexto }}</div>
+          </div>
+          <q-btn flat round dense icon="logout" color="white" aria-label="Cerrar sesión" @click="salir">
+            <q-tooltip>Cerrar sesión</q-tooltip>
+          </q-btn>
         </div>
       </div>
+    </q-drawer>
 
-      <template v-slot:action>
-        <q-btn
-          flat
-          unelevated
-          class="check-btn"
-          :to="link"
-          target="_blank"
-          rel="noopener"
-          aria-label="Check it out"
-        >
-          Check it out
-        </q-btn>
-      </template>
-    </q-banner>
-    </q-footer>
+    <q-page-container>
+      <router-view />
+    </q-page-container>
   </q-layout>
 </template>
 
-<script>
-import EssentialLink from '@/components/EssentialLink.vue'
-import Messages from "./Messages.vue";
+<script setup>
+import { computed, ref } from 'vue'
+import { useQuasar } from 'quasar'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import { iniciales } from '@/utils/format'
 
-import {defineComponent, ref} from 'vue'
-import {useQuasar} from "quasar";
-import {useRouter} from "vue-router";
-import {useAuthStore} from "@/stores/auth";
+const $q = useQuasar()
+const router = useRouter()
+const auth = useAuthStore()
+const menu = ref(false)
 
-export default defineComponent({
-  name: 'MainLayout',
+const items = computed(() => auth.isAdmin
+  ? [
+      { to: '/', texto: 'Panel', icono: 'space_dashboard', exacto: true },
+      { to: '/reservar', texto: 'Disponibilidad', icono: 'grid_view' },
+      { to: '/reservas', texto: 'Reservas del día', icono: 'event_note' },
+      { to: '/canchas', texto: 'Canchas', icono: 'stadium' },
+      { to: '/ocupacion', texto: 'Ocupación', icono: 'insights' }
+    ]
+  : [
+      { to: '/', texto: 'Inicio', icono: 'home', exacto: true },
+      { to: '/reservar', texto: 'Reservar', icono: 'event_available' },
+      { to: '/mis-reservas', texto: 'Mis reservas', icono: 'confirmation_number' },
+      { to: '/canchas', texto: 'Canchas', icono: 'stadium' }
+    ])
 
-  components: {
-    EssentialLink,
-    Messages
-  },
+function ir(evento, navigate) {
+  navigate(evento)
+  if ($q.screen.lt.md) menu.value = false
+}
 
-  setup() {
-    const leftDrawerOpen = ref(false)
-    const $q = useQuasar()
-    const router = useRouter()
-    const auth = useAuthStore()
-
-    return {
-      $q,
-      auth,
-      async cerrarSesion() {
-        await auth.logout()
-        router.push('/login')
-      },
-      leftDrawerOpen,
-      link:'https://quasar-prime-admin-template.netlify.app/analytics',
-      toggleLeftDrawer() {
-        leftDrawerOpen.value = !leftDrawerOpen.value
-      }
-    }
-  }
-})
+async function salir() {
+  await auth.logout()
+  router.push('/login')
+}
 </script>
 
 <style>
+.brand-word { font-family: var(--display); font-size: 28px; font-weight: 700; letter-spacing: 0.01em; line-height: 1; }
+.topbar { background: var(--pitch-deep); color: #fff; }
 
-/* FONT AWESOME GENERIC BEAT */
-.fa-beat {
-  animation: fa-beat 5s ease infinite;
-}
-
-@keyframes fa-beat {
-  0% {
-    transform: scale(1);
-  }
-  5% {
-    transform: scale(1.25);
-  }
-  20% {
-    transform: scale(1);
-  }
-  30% {
-    transform: scale(1);
-  }
-  35% {
-    transform: scale(1.25);
-  }
-  50% {
-    transform: scale(1);
-  }
-  55% {
-    transform: scale(1.25);
-  }
-  70% {
-    transform: scale(1);
-  }
-}
-
-.banner-row {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  background-color: #3c8458;
-  color: #fff;
-  padding: 12px 16px;
-  border-radius: 10px;
-  min-width: 360px;
-  max-width: calc(100% - 48px);
-  box-sizing: border-box;
-}
-
-.banner-avatar {
-  width: 44px;
-  height: 44px;
-  background: rgba(255,255,255,0.08);
-  border-radius: 8px;
-}
-
-/*  grows */
-.banner-content {
-  flex: 1 1 auto;
-  line-height: 1.2;
-  min-width: 0; /* allow truncation */
-}
-
-.banner-content .title {
-  font-weight: 600;
-}
-
-.check-btn {
-  background-color: #172b4d; /* dark blue button */
-  color: #fff;
-  border-radius: 6px;
-  padding: 8px 14px;
-  text-transform: none;
-  box-shadow: none;
-}
-
-@media (max-width: 720px) {
-  .banner-row {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 12px;
-  }
-  .check-btn {
-    width: 100%;
-    margin-top: 8px;
-  }
-}
-
+.side { background: var(--pitch-deep) !important; color: #fff; }
+.side__in { display: flex; flex-direction: column; height: 100%; padding: 22px 14px 16px; }
+.side__marca { display: flex; align-items: center; gap: 10px; padding: 4px 10px 26px; }
+.side__nav { display: flex; flex-direction: column; gap: 4px; }
+.side__link { display: flex; align-items: center; gap: 14px; padding: 11px 12px; border-radius: 8px; color: rgba(255, 255, 255, 0.78); text-decoration: none; font-weight: 500; position: relative; transition: background 0.15s, color 0.15s; }
+.side__link:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.side__link.is-activo { background: rgba(255, 255, 255, 0.14); color: #fff; font-weight: 600; }
+.side__link.is-activo::before { content: ''; position: absolute; left: -14px; top: 9px; bottom: 9px; width: 4px; border-radius: 0 4px 4px 0; background: #E6F04A; }
+.side__link:focus-visible { outline-color: #fff; }
+.side__usuario { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 14px 8px 0; border-top: 1px solid rgba(255, 255, 255, 0.14); }
+.side__avatar { width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, 0.16); display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
+.side__quien { min-width: 0; flex: 1; line-height: 1.25; }
+.side__nombre { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side__rol { font-size: 12.5px; color: rgba(255, 255, 255, 0.65); }
 </style>

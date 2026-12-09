@@ -1,63 +1,120 @@
 <template>
-  <q-page padding>
-    <div class="text-h5 q-mb-md">Canchas registradas</div>
+  <q-page class="page">
+    <PageHeader title="Canchas" :subtitle="auth.isAdmin ? 'Administra las canchas, sus precios, estados y horarios.' : 'Conoce las canchas del complejo, sus precios y horarios de atención.'">
+      <q-btn v-if="auth.isAdmin" unelevated no-caps color="primary" icon="add" label="Nueva cancha" @click="editar(null)" />
+    </PageHeader>
 
-    <q-banner v-if="error" class="bg-negative text-white q-mb-md" rounded>
-      {{ error }}
-    </q-banner>
+    <q-btn-toggle v-model="deporte" unelevated no-caps toggle-color="primary" color="white" text-color="grey-9" class="toggle"
+                  :options="[{ label: 'Todas', value: 'Todas' }, ...DEPORTES.map(d => ({ label: d, value: d }))]" />
 
-    <q-table
-      flat
-      bordered
-      :rows="canchas"
-      :columns="columnas"
-      row-key="id"
-      :loading="cargando"
-      no-data-label="No hay canchas registradas"
-    />
+    <div v-if="error" class="notice notice--error q-mt-md" role="alert">{{ error }}</div>
+    <div v-if="cargando" class="muted q-py-lg">Cargando canchas…</div>
+
+    <div v-else-if="visibles.length" class="rejilla">
+      <article v-for="c in visibles" :key="c.id" class="cancha" :class="[deporteMeta(c.deporte).clase, { 'cancha--off': c.estado !== 'activa' }]">
+        <header class="cancha__cab">
+          <div class="cancha__ico"><q-icon :name="deporteMeta(c.deporte).icon" size="26px" /></div>
+          <div class="cancha__tit">
+            <h2 class="cancha__nombre">{{ c.nombre }}</h2>
+            <div class="cancha__sup">{{ c.superficie || c.deporte }}<template v-if="c.capacidad">, hasta {{ c.capacidad }} jugadores</template></div>
+          </div>
+          <EstadoChip v-if="c.estado !== 'activa'" :estado="c.estado" />
+        </header>
+
+        <div class="cancha__precio"><span class="cancha__monto">{{ bs(c.precio_hora) }}</span> por hora</div>
+
+        <dl class="cancha__horario">
+          <div v-for="t in resumenHorario(c.horarios)" :key="t.dias" :class="{ 'is-cerrada': t.horas === 'Cerrada' }">
+            <dt>{{ t.dias }}</dt><dd>{{ t.horas }}</dd>
+          </div>
+        </dl>
+
+        <footer class="cancha__pie">
+          <q-btn flat dense no-caps color="grey-8" label="Ver detalle" @click="ver(c)" />
+          <q-btn v-if="auth.isAdmin" unelevated dense no-caps color="primary" icon="edit" label="Editar" @click="editar(c)" />
+          <q-btn v-else-if="c.estado === 'activa'" unelevated dense no-caps color="primary" label="Ver horarios libres"
+                 :to="{ path: '/reservar', query: { deporte: c.deporte } }" />
+        </footer>
+      </article>
+    </div>
+
+    <div v-else class="panel empty q-mt-md">
+      <q-icon name="stadium" class="empty__icon" />
+      <div class="empty__title">No hay canchas para mostrar</div>
+    </div>
+
+    <CanchaDetalleDialog v-model="verDialogo" :cancha="detalle" :es-admin="auth.isAdmin" @reservar="irAReservar" />
+    <CanchaFormDialog v-model="formDialogo" :cancha="enEdicion" @guardado="cargar" />
   </q-page>
 </template>
 
-<script>
-import { defineComponent, onMounted, ref } from 'vue'
+<script setup>
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import PageHeader from '@/components/PageHeader.vue'
+import EstadoChip from '@/components/EstadoChip.vue'
+import CanchaDetalleDialog from '@/components/CanchaDetalleDialog.vue'
+import CanchaFormDialog from '@/components/CanchaFormDialog.vue'
 import { api } from '@/utils/api'
 import { useAuthStore } from '@/stores/auth'
+import { DEPORTES, bs, deporteMeta, resumenHorario } from '@/utils/format'
 
-export default defineComponent({
-  name: 'CanchasPage',
-  setup() {
-    const router = useRouter()
-    const auth = useAuthStore()
-    const canchas = ref([])
-    const cargando = ref(false)
-    const error = ref('')
+const router = useRouter()
+const auth = useAuthStore()
+const canchas = ref([])
+const deporte = ref('Todas')
+const cargando = ref(true)
+const error = ref('')
+const verDialogo = ref(false)
+const detalle = ref(null)
+const formDialogo = ref(false)
+const enEdicion = ref(null)
 
-    const columnas = [
-      { name: 'id', label: 'ID', field: 'id', align: 'left' },
-      { name: 'nombre', label: 'Nombre', field: 'nombre', align: 'left' },
-      { name: 'deporte', label: 'Deporte', field: 'deporte', align: 'left' },
-      { name: 'precio_hora', label: 'Precio por hora', field: 'precio_hora', align: 'left', format: v => `Bs ${v}` },
-      { name: 'estado', label: 'Estado', field: 'estado', align: 'left' }
-    ]
+const visibles = computed(() => canchas.value.filter(c => deporte.value === 'Todas' || c.deporte === deporte.value))
 
-    onMounted(async () => {
-      cargando.value = true
-      try {
-        canchas.value = await api('/canchas')
-      } catch (e) {
-        if (e.status === 401) {
-          auth.clear()
-          router.push('/login')
-        } else {
-          error.value = e.message
-        }
-      } finally {
-        cargando.value = false
-      }
-    })
-
-    return { canchas, columnas, cargando, error }
+async function cargar() {
+  try {
+    canchas.value = await api('/canchas')
+    error.value = ''
+  } catch (e) {
+    error.value = e.message
+  } finally {
+    cargando.value = false
   }
-})
+}
+
+function ver(c) {
+  detalle.value = c
+  verDialogo.value = true
+}
+function editar(c) {
+  enEdicion.value = c
+  formDialogo.value = true
+}
+function irAReservar(c) {
+  verDialogo.value = false
+  router.push({ path: '/reservar', query: { deporte: c.deporte } })
+}
+
+onMounted(cargar)
 </script>
+
+<style scoped>
+.toggle { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; margin-top: 18px; }
+.cancha { background: var(--surface); border: 1px solid var(--line); border-top: 6px solid var(--sp); border-radius: 12px; padding: 18px 20px 14px; display: flex; flex-direction: column; gap: 14px; }
+.cancha--off { border-top-color: #B9C2BC; background: #FAFBF9; }
+.cancha__cab { display: flex; align-items: flex-start; gap: 12px; }
+.cancha__ico { width: 46px; height: 46px; border-radius: 10px; background: var(--sp-tint); color: var(--sp); display: grid; place-items: center; flex: none; }
+.cancha__tit { flex: 1; min-width: 0; }
+.cancha__nombre { font-size: 32px; font-weight: 700; }
+.cancha__sup { font-size: 13.5px; color: var(--ink-2); }
+.cancha__precio { color: var(--ink-2); }
+.cancha__monto { font-family: var(--display); font-size: 34px; font-weight: 700; color: var(--ink); margin-right: 2px; }
+.cancha__horario { margin: 0; font-size: 14px; border-top: 1px solid var(--line-soft); padding-top: 10px; }
+.cancha__horario > div { display: flex; justify-content: space-between; padding: 3px 0; }
+.cancha__horario dt { color: var(--ink-2); }
+.cancha__horario dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 500; }
+.cancha__horario .is-cerrada { color: var(--ink-3); }
+.cancha__pie { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 4px; }
+</style>

@@ -26,12 +26,17 @@ export default defineRouter(function (/* { store, ssrContext } */) {
     history: createHistory(import.meta.env.QUASAR_VUE_ROUTER_BASE)
   })
 
-  // Protección de rutas: sin sesión solo se puede ver el login
+  // Protección de rutas: sin sesión solo se ven el inicio de sesión y el registro;
+  // las pantallas del administrador (y las del cliente) se limitan según el rol (RN-17)
   Router.beforeEach((to) => {
-    const publicas = ['/login', '/Login-1']
+    const publicas = ['/login', '/registro']
     const token = localStorage.getItem('token')
+    const user = JSON.parse(localStorage.getItem('user') || 'null')
+
     if (!token && !publicas.includes(to.path)) return '/login'
     if (token && publicas.includes(to.path)) return '/'
+    if (to.meta.admin && user?.rol !== 'admin') return '/'
+    if (to.meta.cliente && user?.rol === 'admin') return '/'
   })
 
   return Router

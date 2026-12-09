@@ -76,9 +76,7 @@ export default defineConfig((ctx) => {
      * (54 KB) and axios (45 KB) into the boot graph of every page — which is
      * what Lighthouse's "Reduce unused JavaScript" was reporting.
      */
-    boot: [
-      'qhierarchy'
-    ],
+    boot: [],
 
     // https://quasar.dev/quasar-cli-vite/quasar-config-file#css
     css: [
@@ -160,10 +158,12 @@ export default defineConfig((ctx) => {
 
     // https://quasar.dev/quasar-cli-vite/quasar-config-file#framework
     framework: {
-      config: {},
+      config: {
+        notify: { position: 'top-right', timeout: 4000, textColor: 'white' }
+      },
 
       // iconSet: 'material-icons', // Quasar icon set
-      // lang: 'en-US', // Quasar language pack
+      lang: 'es', // Quasar language pack
 
       // For special cases outside of where the auto-import strategy can have an impact
       // (like functional components as one of the examples),
@@ -174,7 +174,8 @@ export default defineConfig((ctx) => {
 
       // Quasar plugins
       plugins: [
-        'AppFullscreen'
+        'Notify',
+        'Dialog'
       ]
     },
 

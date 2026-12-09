@@ -8,15 +8,22 @@ export const useAuthStore = defineStore('auth', {
   }),
   getters: {
     isLoggedIn: (state) => !!state.token,
-    isAdmin: (state) => state.user?.rol === 'admin'
+    isAdmin: (state) => state.user?.rol === 'admin',
+    nombrePila: (state) => (state.user?.name || '').split(' ')[0],
+    rolTexto: (state) => (state.user?.rol === 'admin' ? 'Administrador' : 'Cliente')
   },
   actions: {
-    async login(email, password) {
-      const data = await api('/login', { method: 'POST', body: { email, password } })
+    guardarSesion(data) {
       this.token = data.token
       this.user = data.user
       localStorage.setItem('token', data.token)
       localStorage.setItem('user', JSON.stringify(data.user))
+    },
+    async login(email, password) {
+      this.guardarSesion(await api('/login', { method: 'POST', body: { email, password } }))
+    },
+    async registrar(datos) {
+      this.guardarSesion(await api('/register', { method: 'POST', body: datos }))
     },
     async logout() {
       try {

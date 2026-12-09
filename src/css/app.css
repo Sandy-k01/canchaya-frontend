@@ -1,1 +1,72 @@
-/* app global css */
+/* CanchaYa: sistema de diseño */
+:root {
+  --ink: #14261F;
+  --ink-2: #485A52;
+  --ink-3: #6F8078;
+  --paper: #F1F4EF;
+  --surface: #FFFFFF;
+  --line: #D9E1DB;
+  --line-soft: #E8EEE9;
+
+  --pitch: #0F6B53;
+  --pitch-deep: #0B3A30;
+  --pitch-night: #072A22;
+  --pitch-tint: #E2F0E8;
+
+  --futbol: #2E8A57;  --futbol-tint: #E1F1E7;
+  --basquet: #CF7A1E; --basquet-tint: #FAEAD4;
+  --tenis: #B4533A;   --tenis-tint: #F5E0D8;
+
+  --danger: #B3261E;  --danger-tint: #FBE6E3;
+  --warn: #8F600A;    --warn-tint: #FAEFD3;
+
+  --display: 'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', sans-serif;
+  --body: 'Public Sans Variable', 'Public Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+html, body { background: var(--paper); color: var(--ink); font-family: var(--body); }
+body { font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 600; letter-spacing: 0.005em; line-height: 1.05; }
+
+.sp-futbol  { --sp: var(--futbol);  --sp-tint: var(--futbol-tint); }
+.sp-basquet { --sp: var(--basquet); --sp-tint: var(--basquet-tint); }
+.sp-tenis   { --sp: var(--tenis);   --sp-tint: var(--tenis-tint); }
+.sp-otro    { --sp: var(--pitch);   --sp-tint: var(--pitch-tint); }
+
+/* Estructura de página */
+.page { max-width: 1180px; margin: 0 auto; padding: 36px 36px 72px; }
+@media (max-width: 700px) { .page { padding: 20px 16px 56px; } }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.panel__title { font-size: 26px; margin-bottom: 4px; }
+.muted { color: var(--ink-2); }
+.faint { color: var(--ink-3); }
+
+/* Botones */
+.q-btn { text-transform: none; font-weight: 600; letter-spacing: 0; border-radius: 8px; }
+.q-btn--rectangle { border-radius: 8px; }
+
+/* Estados */
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; line-height: 1.6; white-space: nowrap; }
+.chip--ok { background: var(--pitch-tint); color: var(--pitch); }
+.chip--done { background: #E9ECEA; color: var(--ink-2); }
+.chip--off { background: var(--danger-tint); color: var(--danger); }
+.chip--warn { background: var(--warn-tint); color: var(--warn); }
+
+/* Mensajes */
+.notice { border-radius: 8px; padding: 10px 14px; font-size: 14px; }
+.notice--error { background: var(--danger-tint); color: var(--danger); }
+.notice--info { background: var(--pitch-tint); color: var(--pitch-deep); }
+
+.empty { text-align: center; padding: 48px 20px; color: var(--ink-2); }
+.empty__icon { font-size: 44px; color: var(--ink-3); }
+.empty__title { font-family: var(--display); font-size: 26px; font-weight: 600; color: var(--ink); margin: 8px 0 4px; }
+
+/* Campos */
+.q-field--outlined .q-field__control { border-radius: 8px; }
+
+:focus-visible { outline: 2px solid var(--pitch); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
