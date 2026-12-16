@@ -26,6 +26,21 @@
           <div class="col-12 col-sm-6">
             <q-select v-model="form.estado" outlined dense emit-value map-options label="Estado" :options="ESTADOS" />
           </div>
+          <div class="col-12 col-sm-6">
+            <q-select v-model="form.ambiente" outlined dense emit-value map-options label="Ambiente" :options="AMBIENTES_OPC" />
+          </div>
+          <div class="col-12">
+            <q-input v-model="form.descripcion" outlined dense type="textarea" autogrow maxlength="500" label="Descripción"
+                     placeholder="Cancha de césped sintético, al aire libre." />
+          </div>
+          <div class="col-12">
+            <q-input v-model="form.imagen" outlined dense label="Imagen de la cancha" placeholder="/canchas/futbol-1.svg"
+                     hint="Ruta de una imagen del sitio (carpeta public/canchas) o una dirección web que empiece con https://">
+              <template v-if="form.imagen" #append>
+                <img :src="form.imagen" alt="Vista previa de la imagen" class="cf__previa">
+              </template>
+            </q-input>
+          </div>
         </div>
 
         <h3 class="cf__sub">Horario semanal</h3>
@@ -67,7 +82,12 @@ const ESTADOS = [
 ]
 const HORAS = Array.from({ length: 18 }, (_, i) => `${pad(6 + i)}:00`) // 06:00 a 23:00
 
-const form = reactive({ nombre: '', deporte: 'Fútbol', superficie: '', capacidad: null, precio_hora: null, estado: 'activa' })
+const AMBIENTES_OPC = [
+  { label: 'Al aire libre', value: 'aire_libre' },
+  { label: 'Cubierta (salón)', value: 'cubierta' }
+]
+const vacio = { nombre: '', deporte: 'Fútbol', superficie: '', capacidad: null, precio_hora: null, estado: 'activa', ambiente: 'aire_libre', descripcion: '', imagen: '' }
+const form = reactive({ ...vacio })
 const dias = ref([])
 const cargando = ref(false)
 const error = ref('')
@@ -77,8 +97,8 @@ watch(() => props.modelValue, abierto => {
   error.value = ''
   const c = props.cancha
   Object.assign(form, c
-    ? { nombre: c.nombre, deporte: c.deporte, superficie: c.superficie || '', capacidad: c.capacidad, precio_hora: c.precio_hora, estado: c.estado }
-    : { nombre: '', deporte: 'Fútbol', superficie: '', capacidad: null, precio_hora: null, estado: 'activa' })
+    ? { nombre: c.nombre, deporte: c.deporte, superficie: c.superficie || '', capacidad: c.capacidad, precio_hora: c.precio_hora, estado: c.estado, ambiente: c.ambiente || 'aire_libre', descripcion: c.descripcion || '', imagen: c.imagen || '' }
+    : { ...vacio })
 
   const mapa = new Map((c?.horarios || []).map(h => [h.dia_semana, h]))
   dias.value = Array.from({ length: 7 }, (_, i) => {
@@ -107,7 +127,10 @@ async function guardar() {
       superficie: form.superficie?.trim() || null,
       capacidad: form.capacidad || null,
       precio_hora: form.precio_hora,
-      estado: form.estado
+      estado: form.estado,
+      ambiente: form.ambiente,
+      descripcion: form.descripcion?.trim() || null,
+      imagen: form.imagen?.trim() || null
     }
     const guardada = props.cancha
       ? await api(`/canchas/${props.cancha.id}`, { method: 'PUT', body: datos })
@@ -144,4 +167,5 @@ async function guardar() {
 .cf__dia { display: flex; align-items: center; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--line-soft); min-height: 52px; }
 .cf__toggle { width: 150px; flex: none; }
 .cf__hora { width: 120px; }
+.cf__previa { width: 44px; height: 26px; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); }
 </style>

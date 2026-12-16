@@ -8,7 +8,8 @@ const routes = [
       { path: 'mis-reservas', name: 'mis-reservas', component: () => import('@/pages/MisReservas.vue'), meta: { cliente: true } },
       { path: 'canchas', name: 'canchas', component: () => import('@/pages/Canchas.vue') },
       { path: 'reservas', name: 'reservas', component: () => import('@/pages/ReservasAdmin.vue'), meta: { admin: true } },
-      { path: 'ocupacion', name: 'ocupacion', component: () => import('@/pages/Ocupacion.vue'), meta: { admin: true } }
+      { path: 'reportes', name: 'reportes', component: () => import('@/pages/Reportes.vue'), meta: { admin: true } },
+      { path: 'ocupacion', redirect: '/reportes' }
     ]
   },
   { path: '/login', name: 'login', component: () => import('@/pages/Login.vue') },

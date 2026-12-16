@@ -16,8 +16,8 @@
         <span class="faint">({{ reserva.duracion }} {{ reserva.duracion === 1 ? 'hora' : 'horas' }})</span>
       </div>
       <div v-if="reserva.cliente" class="ri__nota">{{ reserva.cliente.name }}</div>
-      <div v-if="reserva.fase === 'cancelada' && reserva.motivo_cancelacion" class="ri__nota">
-        Motivo: {{ reserva.motivo_cancelacion }}
+      <div v-if="reserva.fase === 'cancelada'" class="ri__nota">
+        Cancelada por el {{ reserva.cancelada_por_rol === 'administrador' ? 'administrador' : 'cliente' }}<template v-if="reserva.motivo_cancelacion">. Motivo: {{ reserva.motivo_cancelacion }}</template>
       </div>
     </div>
 

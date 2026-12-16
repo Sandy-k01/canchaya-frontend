@@ -35,7 +35,7 @@
       <aside>
         <div class="seccion-cab">
           <h2 class="panel__title">Ocupación de la semana</h2>
-          <router-link to="/ocupacion" class="enlace">Detalle</router-link>
+          <router-link to="/reportes" class="enlace">Reportes</router-link>
         </div>
         <div v-if="semana" class="panel semana">
           <div class="semana__total">
@@ -75,7 +75,7 @@ const ingresosHoy = computed(() => confirmadas.value.reduce((n, r) => n + r.mont
 
 async function cargar() {
   try {
-    const [r, s] = await Promise.all([api('/reservas'), api('/reportes/ocupacion')])
+    const [r, s] = await Promise.all([api(`/reservas?fecha=${hoyISO()}`), api('/reportes/ocupacion')])
     hoy.value = r
     semana.value = s
   } catch (e) {

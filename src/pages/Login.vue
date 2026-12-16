@@ -21,15 +21,6 @@
 
     <p class="alt">¿Aún no tienes cuenta? <router-link to="/registro">Crea una</router-link></p>
 
-    <div class="demo">
-      <div class="demo__titulo">Cuentas de demostración</div>
-      <div class="demo__botones">
-        <q-btn outline no-caps dense color="primary" label="Entrar como administrador" :disable="cargando"
-               @click="entrar('admin@canchaya.com', 'admin12345')" />
-        <q-btn outline no-caps dense color="primary" label="Entrar como cliente" :disable="cargando"
-               @click="entrar('ana@correo.com', 'cliente12345')" />
-      </div>
-    </div>
   </AuthShell>
 </template>
 
@@ -59,12 +50,6 @@ async function iniciarSesion() {
     cargando.value = false
   }
 }
-
-function entrar(correo, clave) {
-  email.value = correo
-  password.value = clave
-  iniciarSesion()
-}
 </script>
 
 <style scoped>
@@ -72,9 +57,6 @@ function entrar(correo, clave) {
 .s { margin: 6px 0 26px; }
 .alt { margin: 22px 0 0; text-align: center; color: var(--ink-2); }
 .alt a { color: var(--pitch); font-weight: 600; }
-.demo { margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--line); }
-.demo__titulo { font-size: 13px; color: var(--ink-3); margin-bottom: 10px; }
-.demo__botones { display: flex; gap: 10px; flex-wrap: wrap; }
 .form { display: grid; gap: 4px; }
 .form .notice { margin-bottom: 8px; }
 </style>

@@ -66,9 +66,9 @@ const items = computed(() => auth.isAdmin
   ? [
       { to: '/', texto: 'Panel', icono: 'space_dashboard', exacto: true },
       { to: '/reservar', texto: 'Disponibilidad', icono: 'grid_view' },
-      { to: '/reservas', texto: 'Reservas del día', icono: 'event_note' },
+      { to: '/reservas', texto: 'Reservas', icono: 'event_note' },
       { to: '/canchas', texto: 'Canchas', icono: 'stadium' },
-      { to: '/ocupacion', texto: 'Ocupación', icono: 'insights' }
+      { to: '/reportes', texto: 'Reportes', icono: 'insights' }
     ]
   : [
       { to: '/', texto: 'Inicio', icono: 'home', exacto: true },

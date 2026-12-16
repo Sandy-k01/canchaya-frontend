@@ -10,6 +10,22 @@
       </div>
 
       <q-card-section class="q-gutter-y-md">
+        <q-select v-if="esAdmin" v-model="cliente" outlined dense use-input hide-selected fill-input input-debounce="250"
+                  label="Cliente que reserva" :options="clientes" option-value="id" option-label="etiqueta"
+                  :loading="buscando" :rules="[]" @filter="buscarClientes">
+          <template #no-option>
+            <q-item><q-item-section class="text-grey">Escribe un nombre o correo para buscar</q-item-section></q-item>
+          </template>
+          <template #option="{ itemProps, opt }">
+            <q-item v-bind="itemProps">
+              <q-item-section>
+                <q-item-label>{{ opt.name }}</q-item-label>
+                <q-item-label caption>{{ opt.email }}</q-item-label>
+              </q-item-section>
+            </q-item>
+          </template>
+        </q-select>
+
         <div>
           <div class="rd__label">Duración</div>
           <q-btn-toggle v-model="duracion" unelevated no-caps spread toggle-color="primary" color="white" text-color="grey-9"
@@ -18,7 +34,7 @@
                           { label: '1 hora', value: 1 },
                           { label: '2 horas', value: 2, disable: !datos.puede2h }
                         ]" />
-          <div v-if="!datos.puede2h" class="rd__nota">La hora siguiente no está disponible, por eso solo puedes reservar 1 hora.</div>
+          <div v-if="!datos.puede2h" class="rd__nota">La hora siguiente no está disponible, por eso solo se puede reservar 1 hora.</div>
         </div>
 
         <dl class="rd__resumen">
@@ -47,7 +63,9 @@ import { bs, capitalizar, deporteMeta, fechaLarga, sumarHora } from '@/utils/for
 const props = defineProps({
   modelValue: Boolean,
   // { cancha, fecha, hora, puede2h }
-  datos: { type: Object, default: null }
+  datos: { type: Object, default: null },
+  // El administrador reserva a nombre de un cliente
+  esAdmin: Boolean
 })
 const emit = defineEmits(['update:modelValue', 'reservado'])
 
@@ -55,34 +73,52 @@ const $q = useQuasar()
 const duracion = ref(1)
 const cargando = ref(false)
 const error = ref('')
+const cliente = ref(null)
+const clientes = ref([])
+const buscando = ref(false)
 
 watch(() => props.modelValue, abierto => {
   if (abierto) {
     duracion.value = 1
     error.value = ''
+    cliente.value = null
+    clientes.value = []
   }
 })
+
+watch(cliente, () => { error.value = '' })
 
 const meta = computed(() => deporteMeta(props.datos?.cancha.deporte))
 const fin = computed(() => (props.datos ? sumarHora(props.datos.hora, duracion.value) : ''))
 const total = computed(() => (props.datos ? props.datos.cancha.precio_hora * duracion.value : 0))
 
+function buscarClientes(texto, update) {
+  buscando.value = true
+  api(`/clientes?buscar=${encodeURIComponent(texto)}`)
+    .then(lista => update(() => { clientes.value = lista.map(c => ({ ...c, etiqueta: c.name })) }))
+    .catch(e => update(() => { error.value = e.message }))
+    .finally(() => { buscando.value = false })
+}
+
 async function confirmar() {
-  cargando.value = true
   error.value = ''
+  if (props.esAdmin && !cliente.value) {
+    error.value = 'Elige el cliente que hace la reserva.'
+    return
+  }
+  cargando.value = true
   try {
-    await api('/reservas', {
-      method: 'POST',
-      body: {
-        cancha_id: props.datos.cancha.id,
-        fecha: props.datos.fecha,
-        hora_inicio: props.datos.hora,
-        duracion: duracion.value
-      }
-    })
+    const body = {
+      cancha_id: props.datos.cancha.id,
+      fecha: props.datos.fecha,
+      hora_inicio: props.datos.hora,
+      duracion: duracion.value
+    }
+    if (props.esAdmin) body.user_id = cliente.value.id
+    await api('/reservas', { method: 'POST', body })
     $q.notify({
       type: 'positive',
-      message: `Reserva confirmada: ${props.datos.cancha.nombre}, ${fechaLarga(props.datos.fecha)} de ${props.datos.hora} a ${fin.value}.`
+      message: `Reserva confirmada${props.esAdmin ? ` para ${cliente.value.name}` : ''}: ${props.datos.cancha.nombre}, ${fechaLarga(props.datos.fecha)} de ${props.datos.hora} a ${fin.value}.`
     })
     emit('update:modelValue', false)
     emit('reservado')
@@ -96,7 +132,7 @@ async function confirmar() {
 </script>
 
 <style scoped>
-.rd { width: 420px; max-width: 94vw; border-radius: 14px; overflow: hidden; }
+.rd { width: 440px; max-width: 94vw; border-radius: 14px; overflow: hidden; }
 .rd__cabecera { display: flex; align-items: center; gap: 14px; padding: 20px 22px; background: var(--sp); color: #fff; }
 .rd__cancha { font-family: var(--display); font-size: 30px; font-weight: 700; line-height: 1; }
 .rd__fecha { opacity: 0.92; margin-top: 4px; }

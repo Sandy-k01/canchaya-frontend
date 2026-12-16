@@ -2,7 +2,7 @@
   <q-page class="page">
     <PageHeader :title="auth.isAdmin ? 'Disponibilidad' : 'Reservar cancha'"
                 :subtitle="auth.isAdmin
-                  ? 'Ocupación hora por hora. Pasa el cursor sobre una reserva para ver el cliente.'
+                  ? 'Toca una hora libre para reservar a nombre de un cliente. Pasa el cursor sobre una reserva para ver quién la hizo.'
                   : 'Elige un horario libre. Cada columna es una hora de inicio y puedes reservar 1 o 2 horas.'" />
 
     <!-- Selector de día -->
@@ -20,25 +20,31 @@
       </q-btn>
     </div>
 
-    <div class="barra">
-      <q-btn-toggle v-model="deporte" unelevated no-caps toggle-color="primary" color="white" text-color="grey-9"
-                    class="toggle" :options="[{ label: 'Todos', value: 'Todos' }, ...DEPORTES.map(d => ({ label: d, value: d }))]" />
-      <div class="leyenda" aria-hidden="true">
-        <span><i class="sw sw--libre"></i>Libre</span>
-        <span><i class="sw sw--ocupada"></i>Ocupada</span>
-        <span v-if="!auth.isAdmin"><i class="sw sw--mia"></i>Tu reserva</span>
-        <span><i class="sw sw--cerrada"></i>Sin servicio</span>
-      </div>
+    <section class="panel buscador" aria-label="Buscador de disponibilidad">
+      <q-input v-model="fecha" outlined dense type="date" label="Fecha" stack-label :min="auth.isAdmin ? undefined : hoy" />
+      <q-select v-model="deporte" outlined dense emit-value map-options label="Tipo de cancha" :options="opcionesTipo" />
+      <q-select v-model="canchaId" outlined dense emit-value map-options label="Cancha" :options="opcionesCancha" />
+      <q-input v-if="auth.isAdmin" v-model="cliente" outlined dense clearable label="Cliente que reservó" stack-label>
+        <template #prepend><q-icon name="search" /></template>
+      </q-input>
+      <q-btn flat dense no-caps color="grey-8" icon="restart_alt" label="Limpiar" @click="limpiar" />
+    </section>
+
+    <div class="leyenda" aria-hidden="true">
+      <span><i class="sw sw--libre"></i>Libre</span>
+      <span><i class="sw sw--ocupada"></i>Ocupada</span>
+      <span v-if="!auth.isAdmin"><i class="sw sw--mia"></i>Tu reserva</span>
+      <span><i class="sw sw--cerrada"></i>Sin servicio</span>
     </div>
 
     <div v-if="error" class="notice notice--error q-mb-md" role="alert">{{ error }}</div>
 
     <div class="panel tablero" :aria-busy="cargando">
-      <div v-if="cargando && !filas.length" class="muted q-pa-lg">Cargando disponibilidad…</div>
-      <div v-else-if="!filas.length" class="empty">
+      <div v-if="cargando && !filasVisibles.length" class="muted q-pa-lg">Cargando disponibilidad…</div>
+      <div v-else-if="!filasVisibles.length" class="empty">
         <q-icon name="event_busy" class="empty__icon" />
         <div class="empty__title">No hay canchas para mostrar</div>
-        <p>Prueba con otro deporte.</p>
+        <p>Prueba con otros filtros.</p>
       </div>
 
       <div v-else class="tablero__scroll">
@@ -51,7 +57,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="f in filas" :key="f.cancha.id" :class="f.meta.clase">
+            <tr v-for="f in filasVisibles" :key="f.cancha.id" :class="f.meta.clase">
               <th scope="row" class="tb__cancha">
                 <q-icon :name="f.meta.icon" size="22px" class="tb__icono" />
                 <span class="tb__txt">
@@ -65,12 +71,11 @@
                 <td v-for="h in horas" :key="h" class="tb__celda">
                   <template v-for="b in [f.porHora[h]]" :key="h">
                     <span v-if="!b" class="cel cel--fuera" aria-hidden="true"></span>
-                    <button v-else-if="b.estado === 'libre' && !auth.isAdmin" class="cel cel--libre"
+                    <button v-else-if="b.estado === 'libre'" class="cel cel--libre"
                             :aria-label="`${f.cancha.nombre}, ${pad(h)}:00, libre. Reservar`" @click="abrir(f, h)">
                       <q-icon name="add" size="20px" />
                     </button>
-                    <span v-else-if="b.estado === 'libre'" class="cel cel--libre cel--solo" aria-label="Libre"></span>
-                    <span v-else-if="b.estado === 'ocupada'" class="cel" :class="b.mia ? 'cel--mia' : 'cel--ocupada'"
+                    <span v-else-if="b.estado === 'ocupada'" class="cel" :class="[b.mia ? 'cel--mia' : 'cel--ocupada', claseCliente(b)]"
                           :title="b.mia ? 'Tu reserva' : (b.cliente || 'Ocupada')" :aria-label="b.mia ? 'Tu reserva' : 'Ocupada'">
                       <q-icon v-if="b.mia" name="check" size="20px" />
                       <template v-else-if="b.cliente">{{ iniciales(b.cliente) }}</template>
@@ -85,12 +90,13 @@
         </table>
       </div>
 
-      <div v-if="filas.length" class="tablero__pie muted">
-        {{ libres === 0 ? 'No quedan horarios libres este día.' : `${libres} ${libres === 1 ? 'horario libre' : 'horarios libres'} este día.` }}
+      <div v-if="filasVisibles.length" class="tablero__pie muted">
+        {{ libres === 0 ? 'No quedan horarios libres con estos filtros.' : `${libres} ${libres === 1 ? 'horario libre' : 'horarios libres'} con estos filtros.` }}
+        <template v-if="textoCliente"> {{ horasCliente }} {{ horasCliente === 1 ? 'hora reservada' : 'horas reservadas' }} por «{{ cliente }}» este día.</template>
       </div>
     </div>
 
-    <ReservaDialog v-model="dialogo" :datos="seleccion" @reservado="cargar" />
+    <ReservaDialog v-model="dialogo" :datos="seleccion" :es-admin="auth.isAdmin" @reservado="cargar" />
   </q-page>
 </template>
 
@@ -108,12 +114,24 @@ const auth = useAuthStore()
 
 const hoy = hoyISO()
 const fecha = ref(hoy)
-const deporte = ref(DEPORTES.includes(route.query.deporte) ? route.query.deporte : 'Todos')
+const deporte = ref(DEPORTES.includes(route.query.deporte) ? route.query.deporte : null)
+const canchaId = ref(null)
+const cliente = ref('')
+const canchas = ref([])
 const datos = ref(null)
 const cargando = ref(false)
 const error = ref('')
 const dialogo = ref(false)
 const seleccion = ref(null)
+
+const opcionesTipo = [{ label: 'Todos', value: null }, ...DEPORTES.map(d => ({ label: d, value: d }))]
+const opcionesCancha = computed(() => [
+  { label: 'Todas', value: null },
+  ...canchas.value.filter(c => !deporte.value || c.deporte === deporte.value).map(c => ({ label: c.nombre, value: c.id }))
+])
+const textoCliente = computed(() => (cliente.value || '').trim().toLowerCase())
+const coincide = b => !!textoCliente.value && !!b.cliente && b.cliente.toLowerCase().includes(textoCliente.value)
+const claseCliente = b => (textoCliente.value && auth.isAdmin ? (coincide(b) ? 'cel--coincide' : 'cel--atenuada') : '')
 
 const dias = computed(() => Array.from({ length: 14 }, (_, i) => sumarDias(hoy, i)))
 
@@ -124,15 +142,22 @@ const filas = computed(() => (datos.value?.canchas || []).map(c => ({
 })))
 
 // Columnas: desde la primera apertura hasta el último cierre de las canchas abiertas
+// Filtros del buscador que se aplican en pantalla: cancha y cliente
+const filasVisibles = computed(() => filas.value.filter(f =>
+  (!canchaId.value || f.cancha.id === canchaId.value) &&
+  (!textoCliente.value || f.bloques.some(coincide))
+))
+
 const horas = computed(() => {
-  const abiertas = filas.value.filter(f => f.abierta)
+  const abiertas = filasVisibles.value.filter(f => f.abierta)
   if (!abiertas.length) return []
   const ini = Math.min(...abiertas.map(f => Number(f.apertura.slice(0, 2))))
   const fin = Math.max(...abiertas.map(f => Number(f.cierre.slice(0, 2))))
   return Array.from({ length: fin - ini }, (_, i) => ini + i)
 })
 
-const libres = computed(() => filas.value.reduce((n, f) => n + f.bloques.filter(b => b.estado === 'libre').length, 0))
+const horasCliente = computed(() => filasVisibles.value.reduce((n, f) => n + f.bloques.filter(coincide).length, 0))
+const libres = computed(() => filasVisibles.value.reduce((n, f) => n + f.bloques.filter(b => b.estado === 'libre').length, 0))
 
 let ultima = 0
 async function cargar() {
@@ -140,7 +165,7 @@ async function cargar() {
   cargando.value = true
   error.value = ''
   try {
-    const q = `?fecha=${fecha.value}` + (deporte.value !== 'Todos' ? `&deporte=${encodeURIComponent(deporte.value)}` : '')
+    const q = `?fecha=${fecha.value}` + (deporte.value ? `&deporte=${encodeURIComponent(deporte.value)}` : '')
     const r = await api(`/disponibilidad${q}`)
     if (mia === ultima) datos.value = r
   } catch (e) {
@@ -161,8 +186,19 @@ function abrir(fila, h) {
   dialogo.value = true
 }
 
-watch([fecha, deporte], cargar)
-onMounted(cargar)
+function limpiar() {
+  fecha.value = hoy
+  deporte.value = null
+  canchaId.value = null
+  cliente.value = ''
+}
+
+watch([fecha, deporte], () => { if (fecha.value) cargar() })
+watch(deporte, () => { if (canchaId.value && !opcionesCancha.value.some(o => o.value === canchaId.value)) canchaId.value = null })
+onMounted(async () => {
+  cargar()
+  try { canchas.value = await api('/canchas') } catch { /* el buscador funciona igual sin la lista */ }
+})
 </script>
 
 <style scoped>
@@ -175,9 +211,8 @@ onMounted(cargar)
 .dia.is-sel .dia__dow { color: rgba(255, 255, 255, 0.8); }
 .dia__cal { flex: none; color: var(--ink-2); }
 
-.barra { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 10px 0 14px; }
-.toggle { border: 1px solid var(--line); border-radius: 8px; }
-.leyenda { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); }
+.buscador { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: center; padding: 14px 16px; margin: 10px 0 12px; }
+.leyenda { display: flex; gap: 18px; flex-wrap: wrap; justify-content: flex-end; font-size: 13px; color: var(--ink-2); margin-bottom: 12px; }
 .leyenda span { display: inline-flex; align-items: center; gap: 7px; }
 .sw { flex: none; width: 16px; height: 16px; border-radius: 4px; display: inline-block; }
 .sw--libre { background: var(--pitch-tint); border: 1.5px solid #8CC7AA; }
@@ -210,6 +245,8 @@ button.cel--libre:hover, button.cel--libre:focus-visible { background: var(--sp)
 .cel--mia { background: var(--pitch); color: #fff; }
 .cel--pasada { background: #F3F5F3; }
 .cel--fuera { background: transparent; border: 1px dashed #E2E7E3; }
+.cel--coincide { outline: 3px solid var(--pitch); outline-offset: -1px; background: #fff; color: var(--pitch-deep); }
+.cel--atenuada { opacity: 0.3; }
 .cel--mant { background: repeating-linear-gradient(135deg, #F1DFB4 0 3px, #FAF0D4 3px 6px); }
 @media (max-width: 640px) {
   .tb__cancha { min-width: 128px; padding: 8px 10px; }

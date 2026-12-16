@@ -12,29 +12,37 @@
 
     <div v-else-if="visibles.length" class="rejilla">
       <article v-for="c in visibles" :key="c.id" class="cancha" :class="[deporteMeta(c.deporte).clase, { 'cancha--off': c.estado !== 'activa' }]">
-        <header class="cancha__cab">
-          <div class="cancha__ico"><q-icon :name="deporteMeta(c.deporte).icon" size="26px" /></div>
-          <div class="cancha__tit">
-            <h2 class="cancha__nombre">{{ c.nombre }}</h2>
-            <div class="cancha__sup">{{ c.superficie || c.deporte }}<template v-if="c.capacidad">, hasta {{ c.capacidad }} jugadores</template></div>
-          </div>
-          <EstadoChip v-if="c.estado !== 'activa'" :estado="c.estado" />
-        </header>
+        <div class="cancha__foto">
+          <img v-if="c.imagen" :src="c.imagen" :alt="`Vista de ${c.nombre}`" loading="lazy">
+          <div v-else class="cancha__sinfoto"><q-icon :name="deporteMeta(c.deporte).icon" size="52px" /></div>
+          <span class="cancha__ambiente"><q-icon :name="c.ambiente === 'cubierta' ? 'roofing' : 'wb_sunny'" size="16px" />{{ ambienteTexto(c.ambiente) }}</span>
+          <EstadoChip v-if="c.estado !== 'activa'" :estado="c.estado" class="cancha__estado" />
+        </div>
 
-        <div class="cancha__precio"><span class="cancha__monto">{{ bs(c.precio_hora) }}</span> por hora</div>
+        <div class="cancha__cuerpo">
+          <header class="cancha__cab">
+            <div class="cancha__ico"><q-icon :name="deporteMeta(c.deporte).icon" size="24px" /></div>
+            <div class="cancha__tit">
+              <h2 class="cancha__nombre">{{ c.nombre }}</h2>
+              <div class="cancha__sup">{{ c.superficie || c.deporte }}<template v-if="c.capacidad">, hasta {{ c.capacidad }} jugadores</template></div>
+            </div>
+          </header>
 
-        <dl class="cancha__horario">
-          <div v-for="t in resumenHorario(c.horarios)" :key="t.dias" :class="{ 'is-cerrada': t.horas === 'Cerrada' }">
-            <dt>{{ t.dias }}</dt><dd>{{ t.horas }}</dd>
-          </div>
-        </dl>
+          <div class="cancha__precio"><span class="cancha__monto">{{ bs(c.precio_hora) }}</span> por hora</div>
 
-        <footer class="cancha__pie">
-          <q-btn flat dense no-caps color="grey-8" label="Ver detalle" @click="ver(c)" />
-          <q-btn v-if="auth.isAdmin" unelevated dense no-caps color="primary" icon="edit" label="Editar" @click="editar(c)" />
-          <q-btn v-else-if="c.estado === 'activa'" unelevated dense no-caps color="primary" label="Ver horarios libres"
-                 :to="{ path: '/reservar', query: { deporte: c.deporte } }" />
-        </footer>
+          <dl class="cancha__horario">
+            <div v-for="t in resumenHorario(c.horarios)" :key="t.dias" :class="{ 'is-cerrada': t.horas === 'Cerrada' }">
+              <dt>{{ t.dias }}</dt><dd>{{ t.horas }}</dd>
+            </div>
+          </dl>
+
+          <footer class="cancha__pie">
+            <q-btn flat dense no-caps color="grey-8" label="Ver detalle" @click="ver(c)" />
+            <q-btn v-if="auth.isAdmin" unelevated dense no-caps color="primary" icon="edit" label="Editar" @click="editar(c)" />
+            <q-btn v-else-if="c.estado === 'activa'" unelevated dense no-caps color="primary" label="Ver horarios libres"
+                   :to="{ path: '/reservar', query: { deporte: c.deporte } }" />
+          </footer>
+        </div>
       </article>
     </div>
 
@@ -57,7 +65,7 @@ import CanchaDetalleDialog from '@/components/CanchaDetalleDialog.vue'
 import CanchaFormDialog from '@/components/CanchaFormDialog.vue'
 import { api } from '@/utils/api'
 import { useAuthStore } from '@/stores/auth'
-import { DEPORTES, bs, deporteMeta, resumenHorario } from '@/utils/format'
+import { DEPORTES, ambienteTexto, bs, deporteMeta, resumenHorario } from '@/utils/format'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -101,18 +109,25 @@ onMounted(cargar)
 
 <style scoped>
 .toggle { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; }
-.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; margin-top: 18px; }
-.cancha { background: var(--surface); border: 1px solid var(--line); border-top: 6px solid var(--sp); border-radius: 12px; padding: 18px 20px 14px; display: flex; flex-direction: column; gap: 14px; }
-.cancha--off { border-top-color: #B9C2BC; background: #FAFBF9; }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; margin-top: 18px; }
+.cancha { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+.cancha--off { background: #FAFBF9; }
+.cancha--off .cancha__foto img { filter: grayscale(0.8); }
+.cancha__foto { position: relative; height: 178px; background: var(--sp-tint); border-bottom: 4px solid var(--sp); }
+.cancha__foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cancha__sinfoto { height: 100%; display: grid; place-items: center; color: var(--sp); }
+.cancha__ambiente { position: absolute; left: 12px; top: 12px; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 8px; border-radius: 999px; background: rgba(7, 42, 34, 0.82); color: #fff; font-size: 12.5px; font-weight: 600; }
+.cancha__estado { position: absolute; right: 12px; top: 12px; background: #fff; }
+.cancha__cuerpo { padding: 16px 20px 14px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
 .cancha__cab { display: flex; align-items: flex-start; gap: 12px; }
-.cancha__ico { width: 46px; height: 46px; border-radius: 10px; background: var(--sp-tint); color: var(--sp); display: grid; place-items: center; flex: none; }
+.cancha__ico { width: 42px; height: 42px; border-radius: 10px; background: var(--sp-tint); color: var(--sp); display: grid; place-items: center; flex: none; }
 .cancha__tit { flex: 1; min-width: 0; }
-.cancha__nombre { font-size: 32px; font-weight: 700; }
+.cancha__nombre { font-size: 30px; font-weight: 700; }
 .cancha__sup { font-size: 13.5px; color: var(--ink-2); }
 .cancha__precio { color: var(--ink-2); }
-.cancha__monto { font-family: var(--display); font-size: 34px; font-weight: 700; color: var(--ink); margin-right: 2px; }
-.cancha__horario { margin: 0; font-size: 14px; border-top: 1px solid var(--line-soft); padding-top: 10px; }
-.cancha__horario > div { display: flex; justify-content: space-between; padding: 3px 0; }
+.cancha__monto { font-family: var(--display); font-size: 32px; font-weight: 700; color: var(--ink); margin-right: 2px; }
+.cancha__horario { margin: 0; font-size: 14px; border-top: 1px solid var(--line-soft); padding-top: 8px; }
+.cancha__horario > div { display: flex; justify-content: space-between; padding: 2px 0; }
 .cancha__horario dt { color: var(--ink-2); }
 .cancha__horario dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 500; }
 .cancha__horario .is-cerrada { color: var(--ink-3); }

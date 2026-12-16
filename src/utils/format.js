@@ -67,6 +67,22 @@ export function capitalizar(texto) {
   return texto.charAt(0).toUpperCase() + texto.slice(1)
 }
 
+// "03/12/2026"
+export function fechaDMY(iso) {
+  const [y, m, d] = iso.split('-')
+  return `${d}/${m}/${y}`
+}
+export function primerDiaMes(iso) {
+  return `${iso.slice(0, 8)}01`
+}
+export function ultimoDiaMes(iso) {
+  const [y, m] = iso.split('-').map(Number)
+  return aISO(new Date(y, m, 0))
+}
+
+export const AMBIENTES = { aire_libre: 'Al aire libre', cubierta: 'Cubierta (salón)' }
+export const ambienteTexto = a => AMBIENTES[a] || AMBIENTES.aire_libre
+
 export function bs(monto) {
   const n = Number(monto)
   return `Bs ${Number.isInteger(n) ? n : n.toFixed(2)}`
